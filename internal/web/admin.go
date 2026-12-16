@@ -63,6 +63,18 @@ func (server *Server) addSource(w http.ResponseWriter, r *http.Request) {
 		server.renderSources(w, r, http.StatusUnprocessableEntity, "Pick a kind of source.", form)
 		return
 	}
+	existingSources, err := server.Sources.All(r.Context())
+	if err != nil {
+		server.serverError(w, r, err)
+		return
+	}
+	for _, existing := range existingSources {
+		isSameFeed := kind == store.KindRSS && sources.CanonicalURL(existing.URL) == sources.CanonicalURL(feedURL)
+		if existing.Kind == kind && (kind != store.KindRSS || isSameFeed) {
+			server.renderSources(w, r, http.StatusConflict, existing.Name+" is already one of your sources.", form)
+			return
+		}
+	}
 	switch kind {
 	case store.KindRSS:
 		ctx, cancel := context.WithTimeout(r.Context(), feedCheckTimeout)
