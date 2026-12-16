@@ -94,6 +94,14 @@ func Make(parent context.Context, dependencies Dependencies) error {
 		return err
 	}
 
+	briefing, err := editor.Brief(ctx, downloadedArticles, interests)
+	if err != nil {
+		slog.Error("the briefing failed, the paper goes out without one", "err", err)
+	}
+	for index := range downloadedArticles {
+		downloadedArticles[index].Gist = briefing.Gists[downloadedArticles[index].Position]
+	}
+
 	// Files go up before the row is saved, so the site never links to something not there yet.
 	for index := range downloadedArticles {
 		article := &downloadedArticles[index]
@@ -105,6 +113,7 @@ func Make(parent context.Context, dependencies Dependencies) error {
 	todaysPaper := paper.Paper{
 		Day:        today,
 		EditorNote: editorial.EditorNote,
+		Briefing:   briefing.Overview,
 		Articles:   downloadedArticles,
 		EPUBKey:    paper.EPUBKey(today),
 	}

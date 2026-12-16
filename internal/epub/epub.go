@@ -76,6 +76,14 @@ var pages = template.Must(template.New("").Funcs(template.FuncMap{
 <p class="paper-name">{{.PaperName}}</p>
 <p class="dateline">{{.Paper.Day.Format "Monday, January 2, 2006"}} · Morning edition</p>
 </div>
+{{if .Paper.HasBriefing}}
+<div class="in-brief">
+<p class="label">In brief</p>
+{{with .Paper.Briefing}}<p class="overview">{{.}}</p>{{end}}
+{{range .Paper.Articles}}{{if .Gist}}<p class="gist"><a href="{{chapterFile .}}"><strong>{{.Title}}</strong></a> · {{.Minutes}} min. {{.Gist}}</p>
+{{end}}{{end}}
+</div>
+{{end}}
 {{with index .Paper.Articles 0}}
 <p class="kicker">{{.Section}}</p>
 <h1 class="lead"><a href="{{chapterFile .}}">{{.Title}}</a></h1>
@@ -124,6 +132,9 @@ h2 { font-size: 1.15em; line-height: 1.2; margin: 0.15em 0 0; }
 .editor p { margin: 0.2em 0; }
 .label { font-weight: bold; font-style: normal; border-bottom: 1px solid #000; padding-bottom: 0.2em; margin: 0.8em 0 0.4em; }
 .brief { border-bottom: 1px solid #999; padding: 0.4em 0; }
+.in-brief { border-bottom: 3px double #000; padding-bottom: 0.6em; margin-bottom: 1.2em; }
+.overview { font-size: 1.05em; }
+.gist { margin: 0.5em 0; }
 hr { border: 0; border-top: 3px double #000; margin: 0.6em 0 1em; }
 pre { white-space: pre-wrap; font-size: 0.85em; }
 .end { text-align: center; margin-top: 2em; }

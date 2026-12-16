@@ -28,9 +28,9 @@ func (s *Papers) Save(ctx context.Context, todaysPaper paper.Paper) error {
 		return err
 	}
 	_, err = s.db.ExecContext(ctx, `
-		INSERT INTO papers (day, editor_note, articles, epub_key) VALUES (?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE editor_note = VALUES(editor_note), articles = VALUES(articles), epub_key = VALUES(epub_key)`,
-		todaysPaper.Day, todaysPaper.EditorNote, articlesJSON, todaysPaper.EPUBKey)
+		INSERT INTO papers (day, editor_note, briefing, articles, epub_key) VALUES (?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE editor_note = VALUES(editor_note), briefing = VALUES(briefing), articles = VALUES(articles), epub_key = VALUES(epub_key)`,
+		todaysPaper.Day, todaysPaper.EditorNote, todaysPaper.Briefing, articlesJSON, todaysPaper.EPUBKey)
 	if err != nil {
 		return fmt.Errorf("save paper: %w", err)
 	}
@@ -38,19 +38,19 @@ func (s *Papers) Save(ctx context.Context, todaysPaper paper.Paper) error {
 }
 
 func (s *Papers) Latest(ctx context.Context) (paper.Paper, error) {
-	return s.one(ctx, `SELECT day, editor_note, articles, epub_key FROM papers ORDER BY day DESC LIMIT 1`)
+	return s.one(ctx, `SELECT day, editor_note, COALESCE(briefing, ''), articles, epub_key FROM papers ORDER BY day DESC LIMIT 1`)
 }
 
 func (s *Papers) ByDay(ctx context.Context, day time.Time) (paper.Paper, error) {
-	return s.one(ctx, `SELECT day, editor_note, articles, epub_key FROM papers WHERE day = ?`, day)
+	return s.one(ctx, `SELECT day, editor_note, COALESCE(briefing, ''), articles, epub_key FROM papers WHERE day = ?`, day)
 }
 
 func (s *Papers) Since(ctx context.Context, day time.Time) ([]paper.Paper, error) {
-	return s.many(ctx, `SELECT day, editor_note, articles, epub_key FROM papers WHERE day >= ? ORDER BY day DESC`, day)
+	return s.many(ctx, `SELECT day, editor_note, COALESCE(briefing, ''), articles, epub_key FROM papers WHERE day >= ? ORDER BY day DESC`, day)
 }
 
 func (s *Papers) Recent(ctx context.Context, limit int) ([]paper.Paper, error) {
-	return s.many(ctx, `SELECT day, editor_note, articles, epub_key FROM papers ORDER BY day DESC LIMIT ?`, limit)
+	return s.many(ctx, `SELECT day, editor_note, COALESCE(briefing, ''), articles, epub_key FROM papers ORDER BY day DESC LIMIT ?`, limit)
 }
 
 func (s *Papers) one(ctx context.Context, query string, args ...any) (paper.Paper, error) {
@@ -75,7 +75,7 @@ func (s *Papers) many(ctx context.Context, query string, args ...any) ([]paper.P
 	for rows.Next() {
 		var found paper.Paper
 		var articlesJSON []byte
-		if err := rows.Scan(&found.Day, &found.EditorNote, &articlesJSON, &found.EPUBKey); err != nil {
+		if err := rows.Scan(&found.Day, &found.EditorNote, &found.Briefing, &articlesJSON, &found.EPUBKey); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(articlesJSON, &found.Articles); err != nil {
