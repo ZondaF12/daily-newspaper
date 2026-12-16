@@ -23,6 +23,7 @@ type Article struct {
 	Site     string   `json:"site"`
 	Section  string   `json:"section"`
 	Why      string   `json:"why"`
+	Summary  string   `json:"summary,omitempty"`
 	Sources  []string `json:"sources"`
 	Words    int      `json:"words"`
 	BodyKey  string   `json:"body_key"`

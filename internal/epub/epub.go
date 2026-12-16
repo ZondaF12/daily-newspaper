@@ -99,6 +99,7 @@ var pages = template.Must(template.New("").Funcs(template.FuncMap{
 <h1>{{.Title}}</h1>
 <p class="deck">{{.Why}}</p>
 <p class="byline">From {{.Site}} · {{.Minutes}} min read · Found on {{join .Sources ", "}}</p>
+{{with .Summary}}<div class="summary"><p class="label">In brief</p><p>{{.}}</p></div>{{end}}
 <hr/>
 {{trusted .Body}}
 <p class="end">Read it online: <a href="{{.URL}}">{{.Site}}</a></p>
@@ -124,6 +125,9 @@ h2 { font-size: 1.15em; line-height: 1.2; margin: 0.15em 0 0; }
 .editor p { margin: 0.2em 0; }
 .label { font-weight: bold; font-style: normal; border-bottom: 1px solid #000; padding-bottom: 0.2em; margin: 0.8em 0 0.4em; }
 .brief { border-bottom: 1px solid #999; padding: 0.4em 0; }
+.summary { border-left: 3px solid #000; padding-left: 0.6em; margin: 0.6em 0; }
+.summary .label { border: 0; margin: 0; }
+.summary p { margin: 0.2em 0; }
 hr { border: 0; border-top: 3px double #000; margin: 0.6em 0 1em; }
 pre { white-space: pre-wrap; font-size: 0.85em; }
 .end { text-align: center; margin-top: 2em; }

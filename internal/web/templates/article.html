@@ -5,6 +5,7 @@
 <h1 class="article-headline">{{.Article.Title}}</h1>
 {{if .Article.Why}}<p class="deck">{{.Article.Why}}</p>{{end}}
 <p class="byline">{{.Article.Site}} · {{.Article.Minutes}} min read · found on {{join .Article.Sources ", "}}</p>
+{{with .Article.Summary}}<aside class="article-summary" aria-label="Summary"><span class="label">In brief</span>{{.}}</aside>{{end}}
 <hr class="double-rule">
 <div class="article-body">
 {{trusted .Article.Body}}

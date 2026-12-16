@@ -68,12 +68,21 @@ func PickStories(ctx context.Context, stories []sources.Story, interests store.I
 		return PopularityOrder(candidates), nil
 	}
 
+	answerText, err := ask(ctx, "editor", fmt.Sprintf(systemPrompt, min(PickCount, len(candidates))), buildPrompt(candidates, interests), editorAnswer{}, anthropic.BetaOutputConfigEffortMedium)
+	if err != nil {
+		return Editorial{}, err
+	}
+	return parseAnswer(answerText, candidates)
+}
+
+// ask sends one request whose answer must match answerShape's JSON schema, and returns that JSON.
+func ask(ctx context.Context, role, system, prompt string, answerShape any, effort anthropic.BetaOutputConfigEffort) (string, error) {
 	schemaReflector := jsonschema.Reflector{AllowAdditionalProperties: false, DoNotReference: true}
-	answerSchema := schemaReflector.Reflect(editorAnswer{})
+	answerSchema := schemaReflector.Reflect(answerShape)
 	answerSchema.Version = ""
 	answerSchemaJSON, err := json.Marshal(answerSchema)
 	if err != nil {
-		return Editorial{}, err
+		return "", err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
@@ -82,12 +91,12 @@ func PickStories(ctx context.Context, stories []sources.Story, interests store.I
 	response, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(env.String("ANTHROPIC_MODEL", defaultModel)),
 		MaxTokens: maxAnswerTokens,
-		System:    []anthropic.BetaTextBlockParam{{Text: fmt.Sprintf(systemPrompt, min(PickCount, len(candidates)))}},
+		System:    []anthropic.BetaTextBlockParam{{Text: system}},
 		Messages: []anthropic.BetaMessageParam{
-			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(buildPrompt(candidates, interests))),
+			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(prompt)),
 		},
 		OutputConfig: anthropic.BetaOutputConfigParam{
-			Effort: anthropic.BetaOutputConfigEffortMedium,
+			Effort: effort,
 			Format: anthropic.BetaJSONOutputFormatParam{Schema: json.RawMessage(answerSchemaJSON)},
 		},
 		// A safety-classifier refusal is re-served by a fallback model in the same call.
@@ -95,13 +104,13 @@ func PickStories(ctx context.Context, stories []sources.Story, interests store.I
 		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
 	})
 	if err != nil {
-		return Editorial{}, fmt.Errorf("ask the editor: %w", err)
+		return "", fmt.Errorf("ask the %s: %w", role, err)
 	}
 	switch response.StopReason {
 	case anthropic.BetaStopReasonRefusal:
-		return Editorial{}, fmt.Errorf("the editor refused: %s", response.StopDetails.Explanation)
+		return "", fmt.Errorf("the %s refused: %s", role, response.StopDetails.Explanation)
 	case anthropic.BetaStopReasonMaxTokens:
-		return Editorial{}, errors.New("the editor ran out of tokens before finishing its answer")
+		return "", fmt.Errorf("the %s ran out of tokens before finishing its answer", role)
 	}
 
 	var answerText strings.Builder
@@ -110,8 +119,8 @@ func PickStories(ctx context.Context, stories []sources.Story, interests store.I
 			answerText.WriteString(text.Text)
 		}
 	}
-	slog.Info("editor answered", "model", response.Model, "input_tokens", response.Usage.InputTokens, "output_tokens", response.Usage.OutputTokens)
-	return parseAnswer(answerText.String(), candidates)
+	slog.Info(role+" answered", "model", response.Model, "input_tokens", response.Usage.InputTokens, "output_tokens", response.Usage.OutputTokens)
+	return answerText.String(), nil
 }
 
 func buildPrompt(stories []sources.Story, interests store.Interests) string {

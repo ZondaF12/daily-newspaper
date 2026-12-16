@@ -94,6 +94,14 @@ func Make(parent context.Context, dependencies Dependencies) error {
 		return err
 	}
 
+	summaries, err := editor.Summarize(ctx, downloadedArticles, interests)
+	if err != nil {
+		slog.Error("summarising failed, the articles go out without summaries", "err", err)
+	}
+	for index := range downloadedArticles {
+		downloadedArticles[index].Summary = summaries[downloadedArticles[index].Position]
+	}
+
 	// Files go up before the row is saved, so the site never links to something not there yet.
 	for index := range downloadedArticles {
 		article := &downloadedArticles[index]
