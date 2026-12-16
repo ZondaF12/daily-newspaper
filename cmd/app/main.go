@@ -5,8 +5,10 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/zondaf12/daily-newspaper/internal/env"
+	"github.com/zondaf12/daily-newspaper/internal/store"
 
 	_ "github.com/joho/godotenv/autoload"
 )
@@ -23,8 +25,10 @@ func main() {
 	switch command {
 	case "serve":
 		err = serve()
+	case "migrate":
+		err = runMigrations(os.Args[2:])
 	default:
-		err = fmt.Errorf("unknown command %q, want serve", command)
+		err = fmt.Errorf("unknown command %q, want serve, migrate, edition or seed", command)
 	}
 
 	if err != nil {
@@ -39,4 +43,34 @@ func serve() error {
 	mux.HandleFunc("GET /up", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	slog.Info("serving", "address", address)
 	return http.ListenAndServe(address, mux)
+}
+
+// runMigrations handles "migrate up" (the default) and "migrate down N".
+func runMigrations(args []string) error {
+	db, err := store.OpenForMigrations()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	direction := "up"
+	if len(args) > 0 {
+		direction = args[0]
+	}
+	switch direction {
+	case "up":
+		return store.MigrateUp(db)
+	case "down":
+		steps := 1
+		if len(args) > 1 {
+			parsedSteps, err := strconv.Atoi(args[1])
+			if err != nil || parsedSteps < 1 {
+				return fmt.Errorf("migrate down wants a positive number of steps, got %q", args[1])
+			}
+			steps = parsedSteps
+		}
+		return store.MigrateDown(db, steps)
+	default:
+		return fmt.Errorf("unknown migrate direction %q, want up or down", direction)
+	}
 }
