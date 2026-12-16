@@ -105,6 +105,13 @@ func parsePages() (map[string]*template.Template, error) {
 		"paperName": paper.Name,
 		"longDate":  func(day time.Time) string { return day.Format("Monday, January 2, 2006") },
 		"dayPath":   func(day time.Time) string { return "/papers/" + day.Format(time.DateOnly) },
+		"feedLabel": func(feedURL string) string {
+			withoutScheme := strings.TrimPrefix(strings.TrimPrefix(feedURL, "https://"), "http://")
+			return strings.TrimPrefix(withoutScheme, "www.")
+		},
+		"kindLabel": func(kind string) string {
+			return map[string]string{"rss": "RSS", "hackernews": "Hacker News", "dailydev": "daily.dev"}[kind]
+		},
 	}
 	pageNames := []string{"paper", "article", "archive", "empty", "sources", "interests", "error"}
 	pages := map[string]*template.Template{}

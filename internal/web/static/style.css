@@ -166,11 +166,33 @@ p, li, blockquote { text-wrap: pretty; }
 .archive-list { list-style: none; padding: 0; margin: 0; }
 .archive-list li { display: flex; flex-direction: column; padding: 0.65rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); }
 
-.sources-table { width: 100%; border-collapse: collapse; margin: 1rem 0 2rem; font-family: var(--sans); font-size: 0.9rem; }
-.sources-table th, .sources-table td { text-align: start; padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); vertical-align: middle; }
-.sources-table .feed-url { color: var(--muted); word-break: break-all; }
-.sources-table .is-disabled td:not(:nth-last-child(-n+2)) { opacity: 0.5; }
+.sources-table-wrapper { container-type: inline-size; margin: 1rem 0 2rem; }
+.sources-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: var(--sans); font-size: 0.9rem; }
+.sources-table .name-column { width: 32%; }
+.sources-table .kind-column { width: 7.5rem; }
+.sources-table .actions-column { width: 10.5rem; }
+.sources-table th, .sources-table td { text-align: start; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); vertical-align: middle; }
+.sources-table tbody th { font-weight: 600; }
+.sources-table .feed-url { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.sources-table .feed-url a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.sources-table .built-in { font-style: italic; }
+.sources-table .is-disabled :is(th, td:not(.source-actions)) { opacity: 0.5; }
+.sources-table .off-badge { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.sources-table .source-actions { padding-inline-end: 0; }
+.sources-table .source-actions-row { display: flex; gap: 0.5rem; justify-content: flex-end; }
 .sources-table form { margin: 0; }
+.sources-table button { white-space: nowrap; }
+
+@container (width < 36rem) {
+  .sources-table, .sources-table tbody, .sources-table tr, .sources-table th, .sources-table td { display: block; }
+  .sources-table colgroup, .sources-table thead { display: none; }
+  .sources-table tr { padding: 0.75rem 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 35%, transparent); }
+  .sources-table th, .sources-table td { border-bottom: 0; padding: 0.1rem 0; }
+  .sources-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+  .sources-table .feed-url { white-space: normal; overflow-wrap: anywhere; }
+  .sources-table .source-actions { padding-top: 0.5rem; }
+  .sources-table .source-actions-row { justify-content: flex-start; }
+}
 
 .stacked-form { display: grid; gap: 1rem; max-width: 32rem; font-family: var(--sans); }
 .stacked-form label { display: grid; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; }

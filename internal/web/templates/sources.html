@@ -1,41 +1,42 @@
 {{define "title"}}Sources · {{paperName}}{{end}}
 {{define "content"}}
 <section class="page-section">
-<h1 class="section-title">Sources</h1>
+<h1 class="section-title" id="sources-title">Sources</h1>
 <p>Where the editor looks each morning. Any site with an RSS or Atom feed works.</p>
 
+<div class="sources-table-wrapper" role="region" aria-labelledby="sources-title" tabindex="0">
 <table class="sources-table">
-<thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Feed</th><th scope="col">On</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+<colgroup><col class="name-column"><col class="kind-column"><col class="feed-column"><col class="actions-column"></colgroup>
+<thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Feed</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
 <tbody>
 {{range .Sources}}
 <tr{{if not .IsEnabled}} class="is-disabled"{{end}}>
-<td>{{.Name}}</td>
-<td>{{.Kind}}</td>
-<td class="feed-url">{{.URL}}</td>
-<td>
+<th scope="row">{{.Name}}{{if not .IsEnabled}} <span class="off-badge">Off</span>{{end}}</th>
+<td data-label="Kind">{{kindLabel .Kind}}</td>
+<td data-label="Feed" class="feed-url">{{if .URL}}<a href="{{.URL}}">{{feedLabel .URL}}</a>{{else}}<span class="built-in">Built in</span>{{end}}</td>
+<td class="source-actions"><div class="source-actions-row">
 <form method="post" action="/admin/sources/{{.ID}}/toggle">
 <input type="hidden" name="enabled" value="{{if .IsEnabled}}false{{else}}true{{end}}">
 <button type="submit">{{if .IsEnabled}}Turn off{{else}}Turn on{{end}}</button>
 </form>
-</td>
-<td>
 <form method="post" action="/admin/sources/{{.ID}}/delete">
 <button type="submit" class="danger">Remove</button>
 </form>
-</td>
+</div></td>
 </tr>
 {{else}}
-<tr><td colspan="5">No sources yet. Add one below, or run <code>make seed</code>.</td></tr>
+<tr><td colspan="4">No sources yet. Add one below, or run <code>make seed</code>.</td></tr>
 {{end}}
 </tbody>
 </table>
+</div>
 
 <h2 class="label">Add a source</h2>
 {{if .Error}}<p class="form-error" role="alert">{{.Error}}</p>{{end}}
 <form method="post" action="/admin/sources" class="stacked-form">
 <label>Kind
 <select name="kind" required>
-{{range .Kinds}}<option value="{{.}}"{{if eq . (index $.Form "kind")}} selected{{end}}>{{.}}</option>{{end}}
+{{range .Kinds}}<option value="{{.}}"{{if eq . (index $.Form "kind")}} selected{{end}}>{{kindLabel .}}</option>{{end}}
 </select>
 </label>
 <label>Feed URL <span class="hint">(RSS only)</span>
