@@ -44,7 +44,7 @@ services:
 
   app:
     build: .
-    command: sh -c "./app migrate up && ./app serve"
+    command: sh -c "./app setup && ./app serve"
     env_file:
       - path: .env
         required: false

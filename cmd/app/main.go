@@ -35,10 +35,12 @@ func main() {
 		err = runMigrations(os.Args[2:])
 	case "seed":
 		err = runSeed()
+	case "setup":
+		err = runSetup()
 	case "edition":
 		err = runEdition()
 	default:
-		err = fmt.Errorf("unknown command %q, want serve, migrate, edition or seed", command)
+		err = fmt.Errorf("unknown command %q, want serve, migrate, setup, edition or seed", command)
 	}
 
 	if err != nil {
@@ -129,4 +131,12 @@ func runEdition() error {
 		Interests: store.NewInterests(db),
 		Bucket:    bucket,
 	})
+}
+
+// runSetup prepares a fresh or existing database; seeding only fills empty tables, so it is safe on every deploy.
+func runSetup() error {
+	if err := runMigrations([]string{"up"}); err != nil {
+		return err
+	}
+	return runSeed()
 }

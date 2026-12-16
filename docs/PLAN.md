@@ -1,11 +1,13 @@
 # Daily Newspaper: implementation plan
 
+> Built. See the [README](../README.md) for how to run it and [features/daily-newspaper.md](features/daily-newspaper.md) for how it works.
+
 A personal morning paper on the web. Every morning a job reads Hacker News, a list of
-websites and feeds you choose and daily.dev, lets an OpenAI editor pick the stories that
+websites and feeds you choose and daily.dev, lets a Claude editor pick the stories that
 match your interests, strips each one down to clean text and saves the day's paper. A
 small website shows it, with an EPUB of each paper to download.
 
-**Decisions so far:** OpenAI as the editor; X.com skipped for now (the source interface
+**Decisions so far:** Claude (Anthropic API) as the editor, switched from OpenAI during the build; X.com skipped for now (the source interface
 leaves room for it); R2 holds article bodies and the daily EPUB; interests are edited on
 a password-protected page of the site.
 
@@ -35,7 +37,7 @@ flowchart LR
     hn["Hacker News"]
     rss["RSS / Atom sites"]
     dd["daily.dev API"]
-    llm["OpenAI editor"]
+    llm["Claude editor"]
     sites["Article websites"]
 
     hn & rss & dd -- "1. gather stories" --> cron
@@ -51,7 +53,7 @@ flowchart LR
    score). Stories sent in the last 14 days are dropped, and duplicates across sources
    are merged (same canonical URL), keeping a note of every source that had it, since a
    story on HN *and* daily.dev *and* a blog feed is probably big news.
-2. **Curate.** The OpenAI editor gets your interests profile and the numbered stories, and
+2. **Curate.** The Claude editor gets your interests profile and the numbered stories, and
    answers in strict JSON: ~15 picks ranked best first, each with a section and one line
    on why, plus an editor's note. Without an API key the paper falls back to source score
    order.
@@ -93,7 +95,7 @@ cmd/app/main.go            serve | migrate | edition | seed
 internal/env/              typed env helpers
 internal/config/           sources + interests (from DB, seeded from YAML)
 internal/sources/          source.go, hackernews.go, rss.go, dailydev.go
-internal/editor/           OpenAI prompt, JSON schema, fallback ordering
+internal/editor/           Claude prompt, JSON schema, fallback ordering
 internal/articles/         download + clean
 internal/epub/              bind the paper into an EPUB (go-epub)
 internal/store/            MySQL: papers, sources, interests
@@ -131,7 +133,7 @@ bucket created, and the web app. Everything is driven through the Makefile:
 | `make edition` | Build today's paper locally |
 | `make migrate-up` / `make migrate-down` | Run / roll back migrations |
 | `make migration name=add_x` | New migration files |
-| `make seed` | Load starter sources and interests from `config/seed.yaml` |
+| `make seed` | Load starter sources and interests (from `internal/seed`) into empty tables |
 | `make test` / `make lint` | Tests / `go vet` + staticcheck |
 | `make build` / `make docker-build` | Binary / image |
 | `make db` | MySQL shell |
@@ -155,7 +157,7 @@ service has a context timeout so a stuck run fails loudly instead of overlapping
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | `mysql://user:pass@host:3306/db` (Railway provides it) |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Yes | Locally these point at MinIO via `R2_ENDPOINT` |
-| `OPENAI_API_KEY` | No | The editor. Without it, score order |
+| `ANTHROPIC_API_KEY` | No | The editor. Without it, or if the call fails, popularity order |
 | `DAILYDEV_TOKEN` | No | Turns on daily.dev |
 | `ADMIN_PASSWORD` | Yes in prod | Protects the sources/interests pages |
 | `PAPER_NAME`, `PAPER_SIZE`, `PORT` | No | Defaults: "The Morning Paper", 10, 8080 |
@@ -169,7 +171,7 @@ service has a context timeout so a stuck run fails loudly instead of overlapping
 5. `feat: source interface and hacker news source`
 6. `feat: rss source and sources table`
 7. `feat: article download and cleaning`
-8. `feat: openai editor with interests profile`
+8. `feat: editor with interests profile` (OpenAI first, then Claude)
 9. `feat: epub builder`
 10. `feat: edition command`
 11. `feat: web edition (today, archive, article pages, epub download)`
