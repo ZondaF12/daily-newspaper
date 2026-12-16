@@ -13,6 +13,8 @@ const (
 	maxStoriesPerFeed = 20
 	maxFeedItemAge    = 72 * time.Hour
 	maxSummaryLength  = 300
+	// Shorter "summaries" are link text such as Lobsters' bare "Comments".
+	minSummaryWords = 8
 )
 
 var htmlTagPattern = regexp.MustCompile(`<[^>]*>`)
@@ -59,9 +61,24 @@ func (source RSS) Fetch(ctx context.Context) ([]Story, error) {
 
 func plainSummary(description string) string {
 	text := strings.Join(strings.Fields(html.UnescapeString(htmlTagPattern.ReplaceAllString(description, " "))), " ")
+	if len(strings.Fields(text)) < minSummaryWords {
+		return ""
+	}
 	runes := []rune(text)
 	if len(runes) <= maxSummaryLength {
 		return text
 	}
 	return string(runes[:maxSummaryLength]) + "…"
+}
+
+// FeedTitle reads a feed once to check it works, returning the title it gives itself.
+func FeedTitle(ctx context.Context, feedURL string) (string, error) {
+	if !isWebLink(feedURL) {
+		return "", fmt.Errorf("%q is not an http(s) link", feedURL)
+	}
+	feed, err := parseFeed(ctx, feedURL)
+	if err != nil {
+		return "", fmt.Errorf("could not read a feed at %s: %w", feedURL, err)
+	}
+	return strings.TrimSpace(feed.Title), nil
 }

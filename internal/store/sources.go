@@ -13,7 +13,7 @@ const (
 	KindDailyDev   = "dailydev"
 )
 
-var Kinds = []string{KindHackerNews, KindRSS, KindDailyDev}
+var Kinds = []string{KindRSS, KindHackerNews, KindDailyDev}
 
 type SourceConfig struct {
 	ID        int64

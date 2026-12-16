@@ -61,9 +61,12 @@ func TestHackerNewsPoints(t *testing.T) {
 }
 
 func TestPlainSummaryStripsTagsAndShortens(t *testing.T) {
-	summary := plainSummary("<p>Hello &amp; <b>welcome</b></p>")
-	if summary != "Hello & welcome" {
+	summary := plainSummary("<p>Hello &amp; <b>welcome</b> to the paper, it is good to see you</p>")
+	if summary != "Hello & welcome to the paper, it is good to see you" {
 		t.Errorf("summary = %q", summary)
+	}
+	if bare := plainSummary(`<a href="https://lobste.rs/s/x">Comments</a>`); bare != "" {
+		t.Errorf("bare link text kept as summary: %q", bare)
 	}
 	long := plainSummary(strings.Repeat("word ", 200))
 	if len([]rune(long)) != maxSummaryLength+1 {

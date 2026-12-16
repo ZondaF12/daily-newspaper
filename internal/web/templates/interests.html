@@ -1,0 +1,17 @@
+{{define "title"}}Interests · {{paperName}}{{end}}
+{{define "content"}}
+<section class="page-section">
+<h1 class="section-title">Interests</h1>
+<p>The editor reads this every morning to decide what makes the paper.</p>
+{{if .Saved}}<p class="form-saved" role="status">Saved. Tomorrow's paper will use it.</p>{{end}}
+<form method="post" action="/admin/interests" class="stacked-form">
+<label>Topics <span class="hint">(separated by commas)</span>
+<textarea name="topics" rows="3">{{.Topics}}</textarea>
+</label>
+<label>In your own words
+<textarea name="about" rows="6" placeholder="What you care about, what you're working on, what you'd rather skip.">{{.About}}</textarea>
+</label>
+<button type="submit">Save interests</button>
+</form>
+</section>
+{{end}}

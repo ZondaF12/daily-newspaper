@@ -1,0 +1,35 @@
+{{define "title"}}{{paperName}} · {{longDate .Paper.Day}}{{end}}
+{{define "content"}}
+<div class="nameplate">
+<p class="ears">{{len .Paper.Articles}} stories · {{.Paper.Minutes}} minutes of reading</p>
+<h1 class="paper-name"><a href="/">{{paperName}}</a></h1>
+<p class="dateline">{{longDate .Paper.Day}} · Morning edition · <a href="{{dayPath .Paper.Day}}/epub">Download EPUB</a></p>
+</div>
+
+<div class="front-page">
+<article class="lead-story">
+{{with .Lead}}
+<p class="kicker">{{.Section}}</p>
+<h2 class="lead-headline"><a href="{{dayPath $.Paper.Day}}/articles/{{.Position}}">{{.Title}}</a></h2>
+{{if .Why}}<p class="deck">{{.Why}}</p>{{end}}
+<p class="byline">{{.Site}} · {{.Minutes}} min read · found on {{join .Sources ", "}}</p>
+{{end}}
+<aside class="editor-note">
+<h3 class="label">From the editor</h3>
+<p>{{.Paper.EditorNote}}</p>
+</aside>
+</article>
+
+<section class="briefs" aria-labelledby="also-today">
+<h3 class="label" id="also-today">Also in today's paper</h3>
+{{range .Others}}
+<article class="brief">
+<p class="kicker">{{.Section}} · {{.Minutes}} min</p>
+<h4 class="brief-headline"><a href="{{dayPath $.Paper.Day}}/articles/{{.Position}}">{{.Title}}</a></h4>
+{{if .Why}}<p class="brief-why">{{.Why}}</p>{{end}}
+<p class="byline">{{.Site}} · {{join .Sources ", "}}</p>
+</article>
+{{end}}
+</section>
+</div>
+{{end}}

@@ -1,0 +1,18 @@
+{{define "title"}}Archive · {{paperName}}{{end}}
+{{define "content"}}
+<section class="page-section">
+<h1 class="section-title">Archive</h1>
+{{if .Papers}}
+<ol class="archive-list">
+{{range .Papers}}
+<li>
+<a href="{{dayPath .Day}}">{{longDate .Day}}</a>
+<span class="byline">{{len .Articles}} stories · {{.Minutes}} min{{with index .Articles 0}} · {{.Title}}{{end}}</span>
+</li>
+{{end}}
+</ol>
+{{else}}
+<p>No papers yet.</p>
+{{end}}
+</section>
+{{end}}

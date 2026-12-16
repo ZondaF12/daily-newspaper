@@ -1,0 +1,18 @@
+{{define "title"}}{{.Article.Title}} · {{paperName}}{{end}}
+{{define "content"}}
+<article class="reading">
+<p class="kicker"><a href="{{dayPath .Paper.Day}}">{{longDate .Paper.Day}}</a> · {{.Article.Section}}</p>
+<h1 class="article-headline">{{.Article.Title}}</h1>
+{{if .Article.Why}}<p class="deck">{{.Article.Why}}</p>{{end}}
+<p class="byline">{{.Article.Site}} · {{.Article.Minutes}} min read · found on {{join .Article.Sources ", "}}</p>
+<hr class="double-rule">
+<div class="article-body">
+{{trusted .Article.Body}}
+</div>
+<p class="end-note">Read the original at <a href="{{.Article.URL}}" rel="noreferrer">{{.Article.Site}}</a></p>
+<nav class="article-pager" aria-label="More from this paper">
+{{with .Previous}}<a class="pager-previous" href="{{dayPath $.Paper.Day}}/articles/{{.Position}}">← {{.Title}}</a>{{end}}
+{{with .Next}}<a class="pager-next" href="{{dayPath $.Paper.Day}}/articles/{{.Position}}">{{.Title}} →</a>{{end}}
+</nav>
+</article>
+{{end}}

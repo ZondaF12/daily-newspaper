@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{block "title" .}}{{paperName}}{{end}}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="masthead">
+<nav class="masthead-nav" aria-label="Main">
+<a href="/">Today</a>
+<a href="/archive">Archive</a>
+<a href="/admin/sources">Sources</a>
+<a href="/admin/interests">Interests</a>
+</nav>
+</header>
+<main>
+{{block "content" .}}{{end}}
+</main>
+</body>
+</html>

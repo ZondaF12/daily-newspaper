@@ -4,15 +4,17 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 
 	"github.com/zondaf12/daily-newspaper/internal/edition"
 	"github.com/zondaf12/daily-newspaper/internal/env"
 	"github.com/zondaf12/daily-newspaper/internal/seed"
 	"github.com/zondaf12/daily-newspaper/internal/storage"
 	"github.com/zondaf12/daily-newspaper/internal/store"
+	"github.com/zondaf12/daily-newspaper/internal/web"
 
 	_ "github.com/joho/godotenv/autoload"
 )
@@ -46,11 +48,30 @@ func main() {
 }
 
 func serve() error {
-	address := ":" + env.String("PORT", "8080")
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /up", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
-	slog.Info("serving", "address", address)
-	return http.ListenAndServe(address, mux)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := store.Open()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	bucket, err := storage.Open()
+	if err != nil {
+		return err
+	}
+	server := &web.Server{
+		Papers:        store.NewPapers(db),
+		Sources:       store.NewSources(db),
+		Interests:     store.NewInterests(db),
+		Bucket:        bucket,
+		AdminPassword: env.String("ADMIN_PASSWORD", ""),
+	}
+	handler, err := server.Routes()
+	if err != nil {
+		return err
+	}
+	return web.Serve(ctx, ":"+env.String("PORT", "8080"), handler)
 }
 
 // runMigrations handles "migrate up" (the default) and "migrate down N".
