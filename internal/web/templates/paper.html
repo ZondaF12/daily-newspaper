@@ -6,22 +6,6 @@
 <p class="dateline">{{longDate .Paper.Day}} · Morning edition · <a href="{{dayPath .Paper.Day}}/epub">Download EPUB</a></p>
 </div>
 
-{{if .Paper.HasBriefing}}
-<section class="in-brief" aria-labelledby="in-brief-title">
-<h2 class="label" id="in-brief-title">In brief</h2>
-{{with .Paper.Briefing}}<p class="in-brief-overview">{{.}}</p>{{end}}
-<ul class="in-brief-list">
-{{range .Paper.Articles}}{{if .Gist}}
-<li>
-<a class="in-brief-headline" href="{{dayPath $.Paper.Day}}/articles/{{.Position}}">{{.Title}}</a>
-<span class="byline">· {{.Minutes}} min</span>
-<p>{{.Gist}}</p>
-</li>
-{{end}}{{end}}
-</ul>
-</section>
-{{end}}
-
 <div class="front-page">
 <article class="lead-story">
 {{with .Lead}}

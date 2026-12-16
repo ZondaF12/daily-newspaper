@@ -12,7 +12,6 @@ const wordsPerMinute = 230
 type Paper struct {
 	Day        time.Time
 	EditorNote string
-	Briefing   string
 	Articles   []Article
 	EPUBKey    string
 }
@@ -24,7 +23,7 @@ type Article struct {
 	Site     string   `json:"site"`
 	Section  string   `json:"section"`
 	Why      string   `json:"why"`
-	Gist     string   `json:"gist,omitempty"`
+	Summary  string   `json:"summary,omitempty"`
 	Sources  []string `json:"sources"`
 	Words    int      `json:"words"`
 	BodyKey  string   `json:"body_key"`
@@ -41,18 +40,6 @@ func (p Paper) Minutes() int {
 		total += article.Minutes()
 	}
 	return total
-}
-
-func (p Paper) HasBriefing() bool {
-	if p.Briefing != "" {
-		return true
-	}
-	for _, article := range p.Articles {
-		if article.Gist != "" {
-			return true
-		}
-	}
-	return false
 }
 
 func (p Paper) DayString() string {

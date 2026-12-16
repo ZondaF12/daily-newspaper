@@ -15,9 +15,8 @@ func TestBuildMakesAnEPUBWithAChapterPerArticle(t *testing.T) {
 	todaysPaper := paper.Paper{
 		Day:        time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC),
 		EditorNote: "Good morning.",
-		Briefing:   "A quiet day.",
 		Articles: []paper.Article{
-			{Position: 1, Title: "One", Site: "a.dev", Section: "Software", Sources: []string{"Hacker News"}, Body: "<p>one</p>", Words: 500, Gist: "One & done."},
+			{Position: 1, Title: "One", Site: "a.dev", Section: "Software", Sources: []string{"Hacker News"}, Body: "<p>one</p>", Words: 500, Summary: "One & done."},
 			{Position: 2, Title: "Two", Site: "b.dev", Section: "AI", Sources: []string{"daily.dev"}, Body: "<p>two</p>", Words: 900},
 		},
 	}
@@ -32,11 +31,11 @@ func TestBuildMakesAnEPUBWithAChapterPerArticle(t *testing.T) {
 	files := map[string]bool{}
 	for _, file := range archive.File {
 		files[file.Name] = true
-		if file.Name == "EPUB/xhtml/front.xhtml" {
-			frontPage := readZipFile(t, file)
-			for _, want := range []string{"In brief", "A quiet day.", "One &amp; done."} {
-				if !strings.Contains(frontPage, want) {
-					t.Errorf("front page is missing %q", want)
+		if file.Name == "EPUB/xhtml/article-1.xhtml" {
+			chapter := readZipFile(t, file)
+			for _, want := range []string{"In brief", "One &amp; done."} {
+				if !strings.Contains(chapter, want) {
+					t.Errorf("article chapter is missing %q", want)
 				}
 			}
 		}

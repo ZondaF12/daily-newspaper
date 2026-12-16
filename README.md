@@ -32,7 +32,7 @@ flowchart LR
 1. **Gather.** Every enabled source is read at once. A source that fails is logged and skipped. Links to the same article from different sources are merged, keeping every source that had it, so a story on Hacker News *and* daily.dev reads as big news. Anything printed in the last 14 days is dropped.
 2. **Curate.** Claude gets your interests and up to 120 numbered stories, and answers in strict JSON: 15 picks ranked best first, each with a section and a line on why, plus an editor's note. If there is no `ANTHROPIC_API_KEY`, or the call fails, the paper is ranked by popularity instead and still goes out.
 3. **Download.** Picks are fetched in rank order until the paper holds 10 articles. Paywalls, PDFs and anything under 300 words are skipped with the reason logged. Fewer than 3 articles fails the run.
-4. **Brief.** Claude reads the downloaded articles (the first 1,200 words of each) and writes the *In brief* box at the top of the paper: a short overview of the day, then a sentence or two on what each article says. If it fails, the paper goes out without one.
+4. **Summarise.** Claude reads the downloaded articles (the first 1,200 words of each) and writes a short *In brief* summary for the top of each article page, so you can tell whether the whole piece is worth reading. If it fails, the articles go out without one.
 5. **Store.** Article bodies and the EPUB go to R2 first, then the paper row to MySQL, so the site never links to a file that isn't there yet.
 
 One binary does everything:
