@@ -94,8 +94,8 @@ New migration: `make migration name=add_something`, which needs the [migrate CLI
 
 1. **R2.** In Cloudflare, create a bucket and an R2 API token with read and write access to it. Note the account ID, access key ID and secret.
 2. **Project.** Create a Railway project from this repo and add a **MySQL** database to it.
-3. **Web service.** The repo's service uses `railway.toml`: it builds the Dockerfile, runs `./app setup` (migrate, then seed empty tables) before each deploy, starts `./app serve` and checks `/up`. Give it a public domain.
-4. **Edition service.** Add a second service from the same repo. In its settings set the config file path to `/railway.edition.toml`, which runs `./app edition` on the cron schedule `0 6 * * *` and exits.
+3. **Web service.** Railway builds the Dockerfile. In the service's settings set the start command to `./app serve`, the pre-deploy command to `./app setup` (migrate, then seed empty tables), the health check path to `/up` and the restart policy to on failure. Give it a public domain.
+4. **Edition service.** Add a second service from the same repo. Set its start command to `./app edition`, its cron schedule to `0 6 * * *` and its restart policy to never. It runs once a day and exits.
 5. **Variables.** On both services set `DATABASE_URL` to `${{MySQL.MYSQL_URL}}`, plus the R2 variables, `ANTHROPIC_API_KEY` and, if you use it, `DAILYDEV_TOKEN`. The web service also needs `ADMIN_PASSWORD`. Shared variables save typing them twice.
 6. **First paper.** After the first deploy, edit `/admin/interests`, then trigger the edition service from the dashboard rather than waiting for 6am.
 

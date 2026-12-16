@@ -1,9 +1,0 @@
-# The cron service: set its config file path to /railway.edition.toml in Railway.
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
-
-[deploy]
-startCommand = "./app edition"
-cronSchedule = "0 6 * * *"
-restartPolicyType = "never"

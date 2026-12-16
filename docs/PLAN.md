@@ -105,7 +105,6 @@ migrations/                golang-migrate SQL files, embedded into the binary
 Dockerfile                 multi-stage, small final image
 docker-compose.yml         mysql, minio (+ bucket init), app
 Makefile
-railway.toml               build + pre-deploy migrate + health check
 .air.toml                  hot reload for local web dev
 ```
 
