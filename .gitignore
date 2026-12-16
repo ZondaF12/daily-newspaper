@@ -1,0 +1,6 @@
+.env
+/app
+/bin/
+/tmp/
+*.epub
+.DS_Store
