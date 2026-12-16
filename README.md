@@ -85,7 +85,7 @@ New migration: `make migration name=add_something`, which needs the [migrate CLI
 | `DATABASE_URL` | Yes | `mysql://user:password@host:3306/database`. Railway's `MYSQL_URL` works too |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Yes | The R2 bucket. Locally `R2_ENDPOINT` points at MinIO instead of an account |
 | `ANTHROPIC_API_KEY` | No | The Claude editor. Without it, popularity order |
-| `ANTHROPIC_MODEL` | No | Defaults to `claude-opus-5-5` |
+| `ANTHROPIC_MODEL` | No | Defaults to `claude-sonnet-5-5` |
 | `DAILYDEV_TOKEN` | No | A personal access token from <https://daily.dev/settings/api>. Without it the daily.dev source is skipped |
 | `ADMIN_PASSWORD` | Yes, in production | Protects `/admin` |
 | `PAPER_NAME`, `PAPER_SIZE`, `PORT` | No | "The Morning Paper", 10 and 8080 |

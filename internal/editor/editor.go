@@ -20,7 +20,7 @@ const (
 	// Some downloads always fail, so the editor ranks more stories than fit in the paper.
 	PickCount           = 15
 	maxStoriesForEditor = 120
-	defaultModel        = "claude-opus-5-5"
+	defaultModel        = "claude-sonnet-5-5"
 	maxAnswerTokens     = 16000
 )
 
