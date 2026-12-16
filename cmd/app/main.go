@@ -8,8 +8,10 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/zondaf12/daily-newspaper/internal/edition"
 	"github.com/zondaf12/daily-newspaper/internal/env"
 	"github.com/zondaf12/daily-newspaper/internal/seed"
+	"github.com/zondaf12/daily-newspaper/internal/storage"
 	"github.com/zondaf12/daily-newspaper/internal/store"
 
 	_ "github.com/joho/godotenv/autoload"
@@ -31,6 +33,8 @@ func main() {
 		err = runMigrations(os.Args[2:])
 	case "seed":
 		err = runSeed()
+	case "edition":
+		err = runEdition()
 	default:
 		err = fmt.Errorf("unknown command %q, want serve, migrate, edition or seed", command)
 	}
@@ -86,4 +90,22 @@ func runSeed() error {
 	}
 	defer db.Close()
 	return seed.Run(context.Background(), store.NewSources(db), store.NewInterests(db))
+}
+
+func runEdition() error {
+	db, err := store.Open()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	bucket, err := storage.Open()
+	if err != nil {
+		return err
+	}
+	return edition.Make(context.Background(), edition.Dependencies{
+		Papers:    store.NewPapers(db),
+		Sources:   store.NewSources(db),
+		Interests: store.NewInterests(db),
+		Bucket:    bucket,
+	})
 }
