@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/app ./cmd/app"
+  entrypoint = ["./tmp/app", "serve"]
+  include_ext = ["go", "html", "css", "sql"]
+  exclude_dir = ["tmp", "docs", ".git"]
+  delay = 500
+
+[misc]
+  clean_on_exit = true
