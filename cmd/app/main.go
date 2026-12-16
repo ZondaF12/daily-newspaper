@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/zondaf12/daily-newspaper/internal/env"
+	"github.com/zondaf12/daily-newspaper/internal/seed"
 	"github.com/zondaf12/daily-newspaper/internal/store"
 
 	_ "github.com/joho/godotenv/autoload"
@@ -27,6 +29,8 @@ func main() {
 		err = serve()
 	case "migrate":
 		err = runMigrations(os.Args[2:])
+	case "seed":
+		err = runSeed()
 	default:
 		err = fmt.Errorf("unknown command %q, want serve, migrate, edition or seed", command)
 	}
@@ -73,4 +77,13 @@ func runMigrations(args []string) error {
 	default:
 		return fmt.Errorf("unknown migrate direction %q, want up or down", direction)
 	}
+}
+
+func runSeed() error {
+	db, err := store.Open()
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	return seed.Run(context.Background(), store.NewSources(db), store.NewInterests(db))
 }
