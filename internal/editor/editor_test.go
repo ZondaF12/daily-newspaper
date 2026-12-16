@@ -43,7 +43,7 @@ func TestBuildPromptIncludesInterestsSourcesAndSummaries(t *testing.T) {
 }
 
 func TestPopularityOrderWithoutAnEditor(t *testing.T) {
-	editorial := popularityOrder(testStories)
+	editorial := PopularityOrder(testStories)
 	if len(editorial.Picks) != 2 || editorial.EditorNote == "" {
 		t.Errorf("editorial = %+v", editorial)
 	}

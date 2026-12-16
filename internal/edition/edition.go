@@ -79,9 +79,13 @@ func Make(parent context.Context, dependencies Dependencies) error {
 	if err != nil {
 		return err
 	}
+	if len(freshStories) == 0 {
+		return errors.New("no new stories from any source")
+	}
 	editorial, err := editor.PickStories(ctx, freshStories, interests)
 	if err != nil {
-		return err
+		slog.Error("the editor failed, ranking by popularity instead", "err", err)
+		editorial = editor.PopularityOrder(freshStories)
 	}
 	slog.Info("editor picked", "picks", len(editorial.Picks))
 

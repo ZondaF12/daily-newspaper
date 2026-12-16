@@ -9,9 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/invopop/jsonschema"
-	"github.com/openai/openai-go/v3"
-	"github.com/openai/openai-go/v3/shared"
 	"github.com/zondaf12/daily-newspaper/internal/env"
 	"github.com/zondaf12/daily-newspaper/internal/sources"
 	"github.com/zondaf12/daily-newspaper/internal/store"
@@ -21,7 +20,8 @@ const (
 	// Some downloads always fail, so the editor ranks more stories than fit in the paper.
 	PickCount           = 15
 	maxStoriesForEditor = 120
-	defaultModel        = shared.ChatModelGPT6_2Sol
+	defaultModel        = "claude-opus-5-5"
+	maxAnswerTokens     = 16000
 )
 
 // Pick is a story the editor chose, with the section and reason it gave.
@@ -56,52 +56,62 @@ A story listed by several sources is probably big news; weigh that, but prefer s
 Skip job posts, pure product launches and listicles unless they clearly matter to this reader. Avoid picking several stories about the same event.
 Speak to the reader directly as "you". Never invent facts about a story beyond its title, site and summary.`
 
-// PickStories asks the model to choose and rank stories. Without OPENAI_API_KEY the paper
+// PickStories asks the model to choose and rank stories. Without ANTHROPIC_API_KEY the paper
 // still goes out, ranked by how many sources had each story and their scores.
 func PickStories(ctx context.Context, stories []sources.Story, interests store.Interests) (Editorial, error) {
 	if len(stories) == 0 {
 		return Editorial{}, errors.New("no stories to pick from")
 	}
 	candidates := sources.ByPopularity(stories)[:min(maxStoriesForEditor, len(stories))]
-	if env.String("OPENAI_API_KEY", "") == "" {
-		slog.Warn("OPENAI_API_KEY is not set, ranking by popularity")
-		return popularityOrder(candidates), nil
+	if env.String("ANTHROPIC_API_KEY", "") == "" {
+		slog.Warn("ANTHROPIC_API_KEY is not set, ranking by popularity")
+		return PopularityOrder(candidates), nil
 	}
 
 	schemaReflector := jsonschema.Reflector{AllowAdditionalProperties: false, DoNotReference: true}
 	answerSchema := schemaReflector.Reflect(editorAnswer{})
 	answerSchema.Version = ""
+	answerSchemaJSON, err := json.Marshal(answerSchema)
+	if err != nil {
+		return Editorial{}, err
+	}
 
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	client := openai.NewClient()
-	completion, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
-		Model: shared.ChatModel(env.String("OPENAI_MODEL", string(defaultModel))),
-		Messages: []openai.ChatCompletionMessageParamUnion{
-			openai.SystemMessage(fmt.Sprintf(systemPrompt, min(PickCount, len(candidates)))),
-			openai.UserMessage(buildPrompt(candidates, interests)),
+	client := anthropic.NewClient()
+	response, err := client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+		Model:     anthropic.Model(env.String("ANTHROPIC_MODEL", defaultModel)),
+		MaxTokens: maxAnswerTokens,
+		System:    []anthropic.BetaTextBlockParam{{Text: fmt.Sprintf(systemPrompt, min(PickCount, len(candidates)))}},
+		Messages: []anthropic.BetaMessageParam{
+			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(buildPrompt(candidates, interests))),
 		},
-		ResponseFormat: openai.ChatCompletionNewParamsResponseFormatUnion{
-			OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
-				JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
-					Name:   "todays_paper",
-					Schema: answerSchema,
-					Strict: openai.Bool(true),
-				},
-			},
+		OutputConfig: anthropic.BetaOutputConfigParam{
+			Effort: anthropic.BetaOutputConfigEffortMedium,
+			Format: anthropic.BetaJSONOutputFormatParam{Schema: json.RawMessage(answerSchemaJSON)},
 		},
+		// A safety-classifier refusal is re-served by a fallback model in the same call.
+		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
+		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
 	})
 	if err != nil {
 		return Editorial{}, fmt.Errorf("ask the editor: %w", err)
 	}
-	if len(completion.Choices) == 0 {
-		return Editorial{}, errors.New("the editor gave no answer")
+	switch response.StopReason {
+	case anthropic.BetaStopReasonRefusal:
+		return Editorial{}, fmt.Errorf("the editor refused: %s", response.StopDetails.Explanation)
+	case anthropic.BetaStopReasonMaxTokens:
+		return Editorial{}, errors.New("the editor ran out of tokens before finishing its answer")
 	}
-	message := completion.Choices[0].Message
-	if message.Refusal != "" {
-		return Editorial{}, fmt.Errorf("the editor refused: %s", message.Refusal)
+
+	var answerText strings.Builder
+	for _, block := range response.Content {
+		if text, isText := block.AsAny().(anthropic.BetaTextBlock); isText {
+			answerText.WriteString(text.Text)
+		}
 	}
-	return parseAnswer(message.Content, candidates)
+	slog.Info("editor answered", "model", response.Model, "input_tokens", response.Usage.InputTokens, "output_tokens", response.Usage.OutputTokens)
+	return parseAnswer(answerText.String(), candidates)
 }
 
 func buildPrompt(stories []sources.Story, interests store.Interests) string {
@@ -157,11 +167,13 @@ func parseAnswer(content string, stories []sources.Story) (Editorial, error) {
 	return editorial, nil
 }
 
-func popularityOrder(stories []sources.Story) Editorial {
+// PopularityOrder is the paper without an editor: most-agreed-on stories first.
+func PopularityOrder(stories []sources.Story) Editorial {
 	editorial := Editorial{
 		EditorNote: "No editor today, so these are the stories most of your sources agreed on, highest scored first.",
 	}
-	for _, story := range stories[:min(PickCount, len(stories))] {
+	ranked := sources.ByPopularity(stories)
+	for _, story := range ranked[:min(PickCount, len(ranked))] {
 		editorial.Picks = append(editorial.Picks, Pick{Story: story, Section: story.Sources[0], Why: story.Summary})
 	}
 	return editorial
