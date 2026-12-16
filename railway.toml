@@ -1,0 +1,11 @@
+# The web service. The edition cron service points at railway.edition.toml instead.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+preDeployCommand = ["./app migrate up"]
+startCommand = "./app serve"
+healthcheckPath = "/up"
+healthcheckTimeout = 60
+restartPolicyType = "on_failure"
